@@ -352,6 +352,10 @@ footer{text-align:center;font:400 11px/1.6 var(--mono);color:var(--tinta3);paddi
     <div id="avisos"></div>
   </div>
 
+  <!-- inicio: ionizacion -->
+  <div id="ionizacion"></div>
+  <!-- fin: ionizacion -->
+
   <div class="bloque">
     <div class="col2d">
       <div class="dib" id="dibujo"></div>
@@ -410,7 +414,9 @@ footer{text-align:center;font:400 11px/1.6 var(--mono);color:var(--tinta3);paddi
     <li>Sobre 226 moléculas no vistas: <b>RMSE 0,81 · R² 0,86</b>. La regresión lineal se queda en R² 0,77.</li>
     <li>El error típico es de <b>0,8 unidades de log&thinsp;S</b>, es decir, un factor de ~6 en la concentración. Sirve para ordenar y comparar, no para fijar una concentración.</li>
     <li>El conjunto es de 2004 y tiene muchos pesticidas e hidrocarburos pequeños. Con una molécula grande y moderna (&gt;500&nbsp;Da) extrapola mal, y la app te avisa.</li>
-    <li>No tiene en cuenta pH, forma salina, polimorfo ni temperatura. Todo eso manda en la realidad.</li>
+    <!-- inicio: ionizacion -->
+    <li>El modelo en sí no tiene en cuenta pH, forma salina, polimorfo ni temperatura. Todo eso manda en la realidad. Lo que predice es la solubilidad en agua de la <b>especie neutra</b> (Delaney entrenó ESOL con 2.874 compuestos neutros, excluyendo el 12&nbsp;% que se predijo cargado a pH&nbsp;7), y por eso en esta página se lee como <b>log&thinsp;S₀</b>. El apartado «Solubilidad intrínseca y pH» parte de ahí y aplica <b>Henderson-Hasselbalch</b> con el pKa que tú introduzcas; no hay pKa inventados.</li>
+    <!-- fin: ionizacion -->
     <li>La <b>vista 3D</b> se calcula en tu móvil: OpenChemLib construye un confórmero a partir del SMILES con la biblioteca de torsiones de la CSD. Es <i>una</i> conformación plausible y sin disolvente alrededor, no la conformación bioactiva ni la del cristal. El modelo de solubilidad no la usa para nada: predice solo con los 7 descriptores.</li>
     <li>La <b>lista local</b> trae 120 fármacos conocidos; cada SMILES viene de PubChem y se ha comprobado con RDKit (parsea, sin sales y con la fórmula molecular del fármaco real). Funciona sin conexión. Lo que no esté en la lista se busca <b>en vivo en PubChem</b>; si PubChem no responde, la lista local y el SMILES manual siguen funcionando.</li>
   </ul>
@@ -420,6 +426,9 @@ footer{text-align:center;font:400 11px/1.6 var(--mono);color:var(--tinta3);paddi
 </div>
 
 <script src="farmacos.js"></script>
+<!-- inicio: ionizacion -->
+<script src="ionizacion.js"></script>
+<!-- fin: ionizacion -->
 <script src="RDKit_minimal.js"></script>
 <!-- inicio: exportar -->
 <script src="exportar.js"></script>
@@ -734,6 +743,14 @@ function calcular(){
   const nuevo = $("res").style.display !== "block";
   $("res").style.display = "block";
   $("add").dataset.v = JSON.stringify([smi, logs, mgml]);
+
+  /* inicio: ionizacion — S0, log S0 y solubilidad frente al pH (ionizacion.js).
+     Va en try/catch: si fallara, la predicción de arriba sigue en pantalla. */
+  try{
+    if(window.Ionizacion) Ionizacion.actualiza({smi, logS: logs, mw: d.amw});
+  }catch(e){ console.error(e); }
+  /* fin: ionizacion */
+
   if(nuevo || window.scrollY > $("res").offsetTop)
     $("res").scrollIntoView({block:"start", behavior: quieto()?"auto":"smooth"});
 
