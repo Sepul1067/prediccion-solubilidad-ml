@@ -1,9 +1,47 @@
-# Predicción de la solubilidad acuosa de moléculas con machine learning
+<h1 align="center">Predicción de la solubilidad acuosa de moléculas con machine learning</h1>
 
-Proyecto personal de aprendizaje. Un modelo sencillo que **estima la solubilidad en agua de una molécula a partir de su estructura química**, comparando un modelo lineal clásico con un Random Forest y explicando sus decisiones con SHAP.
+<p align="center">
+  <em>Estima la solubilidad en agua de una molécula a partir de su estructura química,<br>
+  comparando un modelo lineal clásico con un Random Forest y explicando sus decisiones con SHAP.</em>
+</p>
 
-Autor: Estudiante de ultimo año en Farmacia (Universidad Miguel Hernández). Proyecto vinculado a mi Trabajo de Fin de Grado, *«Machine learning aplicado al diseño de formulaciones farmacéuticas y selección de excipientes»*.
+<p align="center">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
+  <img alt="scikit-learn 1.9.1" src="https://img.shields.io/badge/scikit--learn-1.9.1-F7931E?logo=scikitlearn&logoColor=white">
+  <img alt="RDKit 2025.3.3" src="https://img.shields.io/badge/RDKit-2025.3.3-0D7A5F">
+  <img alt="SHAP 0.54.1" src="https://img.shields.io/badge/SHAP-0.54.1-6E40AA">
+  <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-green">
+  <a href="https://sepul1067.github.io/prediccion-solubilidad-ml/"><img alt="Demo en línea" src="https://img.shields.io/badge/demo-abrir%20calculadora-2EA44F?logo=githubpages&logoColor=white"></a>
+</p>
 
+<p align="center">
+  <a href="https://sepul1067.github.io/prediccion-solubilidad-ml/">
+    <img src="figuras/demo.png" alt="Captura de la calculadora web: se introduce el SMILES del paracetamol y el modelo devuelve log S = −1,52 ± 0,46, los descriptores calculados y la predicción de los dos modelos" width="760">
+  </a>
+</p>
+
+<p align="center">
+  <sub>La demo en vivo: se escribe un SMILES y el modelo devuelve la estimación en el navegador. <a href="https://sepul1067.github.io/prediccion-solubilidad-ml/">Probarla aquí</a>.</sub>
+</p>
+
+---
+
+Proyecto personal de aprendizaje.
+
+Autor: **Miguel Sepúlveda Peral**, estudiante de último curso del Grado en Farmacia (Universidad Miguel Hernández). Proyecto vinculado a mi Trabajo de Fin de Grado, *«Machine learning aplicado al diseño de formulaciones farmacéuticas y selección de excipientes»*.
+
+## Índice
+
+1. [Qué problema resuelve](#1-qué-problema-resuelve)
+2. [Por qué importa en formulación](#2-por-qué-importa-en-formulación)
+3. [De dónde salen los datos](#3-de-dónde-salen-los-datos)
+4. [Cómo ejecutarlo desde cero](#4-cómo-ejecutarlo-desde-cero)
+5. [Qué hace el código, en cinco pasos](#5-qué-hace-el-código-en-cinco-pasos)
+6. [Resultados obtenidos](#6-resultados-obtenidos)
+7. [Limitaciones (lo que este proyecto NO es)](#7-limitaciones-lo-que-este-proyecto-no-es)
+8. [Nota honesta](#8-nota-honesta)
+9. [Estructura del repositorio](#9-estructura-del-repositorio)
+10. [Licencia](#10-licencia)
 
 ## Demo en línea
 
@@ -139,20 +177,40 @@ Resultados reales de una ejecución completa del 23 de diciembre de 2026, con se
 
 **Conjunto de prueba (226 moléculas nunca vistas por el modelo):**
 
-| Modelo | RMSE (log) | MAE (log) | R² |
-|---|---|---|---|
+| Modelo | RMSE (log) ↓ | MAE (log) ↓ | R² ↑ |
+|:---|---:|---:|---:|
 | Media (línea base) | 2,174 | 1,732 | −0,000 |
 | Regresión lineal | 1,096 | 0,821 | 0,746 |
 | **Random Forest** | **0,814** | **0,557** | **0,860** |
 
 **Validación cruzada de 5 particiones sobre las 1.128 moléculas** (más robusta que un único reparto):
 
-| Modelo | RMSE medio |
-|---|---|
+| Modelo | RMSE medio ↓ |
+|:---|---:|
 | Regresión lineal | 0,989 ± 0,063 |
 | **Random Forest** | **0,712 ± 0,063** |
 
 Lectura: el Random Forest se equivoca de media en unas **0,56 unidades de logS**, es decir, un factor de aproximadamente 3,6× en la solubilidad real. Suena mucho, pero el rango del conjunto cubre más de 13 unidades de logS (de −11,60 a +1,58), así que el modelo acierta claramente el orden de magnitud. La regresión lineal es peor pero no ridícula, lo que confirma que la solubilidad tiene un componente lineal fuerte (la lipofilia) más efectos no lineales que los árboles sí captan.
+
+### 6.1. Predicho frente a medido
+
+<p align="center">
+  <img src="figuras/predicho_vs_medido.png" alt="Diagrama de dispersión de logS predicho frente a logS medido en el conjunto de prueba, con la diagonal de predicción perfecta" width="620">
+</p>
+
+<p align="center">
+  <sub>Cada punto es una molécula del conjunto de prueba: cuanto más cerca de la diagonal discontinua, mejor la predicción (naranja, Random Forest; azul, regresión lineal).</sub>
+</p>
+
+### 6.2. Qué descriptores pesan más
+
+<p align="center">
+  <img src="figuras/importancia_variables.png" alt="Diagrama de barras con la importancia relativa de los siete descriptores en el Random Forest, encabezado por MolLogP" width="680">
+</p>
+
+<p align="center">
+  <sub>Importancia relativa de cada descriptor dentro del Random Forest: la lipofilia calculada (<code>MolLogP</code>) se lleva la mayor parte y el resto queda muy por detrás.</sub>
+</p>
 
 **Coeficientes de la regresión lineal** (signo negativo = sube esa propiedad, baja la solubilidad):
 
@@ -181,19 +239,25 @@ NumHDonors         0,014
 
 El resultado es químicamente coherente y por eso me fío de él: **la lipofilia calculada domina con diferencia**, seguida del tamaño molecular. Es exactamente lo que esperaría cualquier farmacéutico, y es la mejor señal de que el modelo no está aprendiendo artefactos del conjunto de datos.
 
-**Gráficos generados** (en `figuras/`):
+### 6.3. En qué dirección empuja cada descriptor (SHAP)
+
+<p align="center">
+  <img src="figuras/shap_resumen.png" alt="Gráfico resumen de SHAP: un punto por molécula y descriptor, coloreado por el valor del descriptor" width="680">
+</p>
+
+<p align="center">
+  <sub>SHAP no solo dice qué descriptor pesa, sino hacia dónde empuja cada molécula: un punto por molécula, coloreado según el valor del descriptor (rojo = alto, azul = bajo).</sub>
+</p>
+
+En el gráfico SHAP, cada punto es una molécula del conjunto de prueba y el color es el valor del descriptor (rojo = alto, azul = bajo). Los puntos rojos de `MolLogP` caen sistemáticamente a la izquierda: **a más lipofilia, menos solubilidad**. El modelo ha aprendido química, no ruido.
+
+**Los tres gráficos** los genera `analisis.py` y quedan guardados en `figuras/`:
 
 | Archivo | Qué muestra |
 |---|---|
 | `predicho_vs_medido.png` | Cada molécula de prueba como un punto; cuanto más cerca de la diagonal, mejor la predicción |
 | `importancia_variables.png` | Peso relativo de cada descriptor en el Random Forest |
 | `shap_resumen.png` | SHAP: no solo qué descriptor pesa, sino en qué dirección empuja |
-
-![Predicho frente a medido](figuras/predicho_vs_medido.png)
-
-![Explicación SHAP](figuras/shap_resumen.png)
-
-En el gráfico SHAP, cada punto es una molécula del conjunto de prueba y el color es el valor del descriptor (rojo = alto, azul = bajo). Los puntos rojos de `MolLogP` caen sistemáticamente a la izquierda: **a más lipofilia, menos solubilidad**. El modelo ha aprendido química, no ruido.
 
 ## 7. Limitaciones (lo que este proyecto NO es)
 
@@ -209,22 +273,26 @@ Soy consciente de ellas y me parecen tan importantes como los resultados:
 
 ## 8. Nota honesta
 
-**Esto es un proyecto de aprendizaje, no una herramienta de producción ni una aportación científica.** Soy farmacéutico, no científico de datos. Lo he construido para entender de verdad, escribiéndolo línea a línea, los métodos que reviso en mi Trabajo de Fin de Grado sobre machine learning aplicado al diseño de formulaciones. El conjunto de datos y el problema son conocidos y están resueltos en la literatura desde hace veinte años; el valor de este repositorio no está en el resultado, sino en que puedo explicar cada decisión que hay dentro.
+**Esto es un proyecto de aprendizaje, no una herramienta de producción ni una aportación científica.** Soy estudiante de Farmacia, no científico de datos. Lo he construido para entender de verdad, escribiéndolo línea a línea, los métodos que reviso en mi Trabajo de Fin de Grado sobre machine learning aplicado al diseño de formulaciones. El conjunto de datos y el problema son conocidos y están resueltos en la literatura desde hace veinte años; el valor de este repositorio no está en el resultado, sino en que puedo explicar cada decisión que hay dentro.
 
 Toda crítica o corrección es bienvenida.
 
 ## 9. Estructura del repositorio
 
 ```
-proyecto-ml-farmacia/
+prediccion-solubilidad-ml/
 ├── README.md           este archivo
 ├── LICENSE             licencia MIT
 ├── requirements.txt    librerías y versiones exactas
 ├── analisis.py         el análisis completo, comentado línea a línea
 ├── notebook.ipynb      el mismo análisis en formato cuaderno, paso a paso
-├── .gitignore          archivos que no se suben a GitHub
 ├── datos/              el CSV se descarga aquí automáticamente (no se sube)
-└── figuras/            los tres gráficos que genera el script
+├── figuras/            los gráficos que genera el script, más la captura de la demo
+└── docs/               la demo web publicada en GitHub Pages
+    ├── index.html      la calculadora
+    ├── modelo.json     el Random Forest exportado
+    ├── exporta_modelo.py   script que genera ese JSON
+    └── RDKit_minimal.js / .wasm   RDKit compilado a WebAssembly
 ```
 
 ## 10. Licencia
