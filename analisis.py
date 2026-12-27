@@ -4,7 +4,7 @@
 PREDICCION DE LA SOLUBILIDAD ACUOSA (logS) DE MOLECULAS A PARTIR DE
 DESCRIPTORES MOLECULARES CALCULADOS CON RDKit.
 
-Autor: [tu nombre] - Graduado en Farmacia (UMH)
+Autor: Miguel Sepúlveda Peral - Estudiante de último curso del Grado en Farmacia (UMH)
 Proyecto de aprendizaje asociado al TFG "Machine learning aplicado al diseno
 de formulaciones farmaceuticas y seleccion de excipientes".
 
