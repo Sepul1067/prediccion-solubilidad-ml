@@ -612,6 +612,20 @@
         'solubilidad en el extremo opuesto del intervalo de pH.</div>');
     }
     dom.avisos.innerHTML = av.join("");
+
+    /* inicio: bcs — la clasificación BCS provisional necesita el carácter
+       ácido-base y el pKa que hay aquí para calcular la solubilidad del peor
+       caso dentro del intervalo de pH. Se le avisa de cada cambio para que las
+       dos secciones no puedan decir cosas distintas. */
+    if (window.BCS && window.BCS.ionizacionCambia) {
+      try {
+        window.BCS.ionizacionCambia({
+          smi: est.smi, logS0: est.logS0, mw: est.mw,
+          caracter: est.caracter, pKa: est.pKa
+        });
+      } catch (e) { console.error(e); }
+    }
+    /* fin: bcs */
   }
 
   /* ----------------------- Entrada desde index.html ---------------------- */

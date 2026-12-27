@@ -356,6 +356,10 @@ footer{text-align:center;font:400 11px/1.6 var(--mono);color:var(--tinta3);paddi
   <div id="ionizacion"></div>
   <!-- fin: ionizacion -->
 
+  <!-- inicio: bcs -->
+  <div id="bcs"></div>
+  <!-- fin: bcs -->
+
   <div class="bloque">
     <div class="col2d">
       <div class="dib" id="dibujo"></div>
@@ -417,6 +421,9 @@ footer{text-align:center;font:400 11px/1.6 var(--mono);color:var(--tinta3);paddi
     <!-- inicio: ionizacion -->
     <li>El modelo en sí no tiene en cuenta pH, forma salina, polimorfo ni temperatura. Todo eso manda en la realidad. Lo que predice es la solubilidad en agua de la <b>especie neutra</b> (Delaney entrenó ESOL con 2.874 compuestos neutros, excluyendo el 12&nbsp;% que se predijo cargado a pH&nbsp;7), y por eso en esta página se lee como <b>log&thinsp;S₀</b>. El apartado «Solubilidad intrínseca y pH» parte de ahí y aplica <b>Henderson-Hasselbalch</b> con el pKa que tú introduzcas; no hay pKa inventados.</li>
     <!-- fin: ionizacion -->
+    <!-- inicio: bcs -->
+    <li>La <b>clasificación BCS provisional</b> aplica los criterios publicados, no otros: «altamente soluble» = la dosis única más alta se disuelve entera en <b>250&nbsp;mL o menos</b> en todo el intervalo <b>pH&nbsp;1,2–6,8 a 37&nbsp;±&nbsp;1&nbsp;°C</b>, clasificando con la solubilidad más baja del intervalo (<a href="https://www.fda.gov/media/148472/download" target="_blank" rel="noopener">ICH&nbsp;M9, guía de la FDA</a>, ap.&nbsp;2.1; la <a href="https://www.ema.europa.eu/en/documents/scientific-guideline/guideline-investigation-bioequivalence-rev1_en.pdf" target="_blank" rel="noopener">EMA</a> pide lo mismo desde pH&nbsp;1), lo que equivale a un número de dosis <b>D₀&nbsp;≤&nbsp;1</b> (<a href="https://doi.org/10.1021/mp034006h" target="_blank" rel="noopener">Kasim&nbsp;2004</a>). La permeabilidad <b>no se mide</b>: la norma la da por alta con <b>≥&nbsp;85&nbsp;%</b> de absorción en humanos, y aquí se usa el sustituto de la clasificación provisional, el log&thinsp;P frente al del <b>metoprolol</b> (absorbido un 95&nbsp;%, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2782078/" target="_blank" rel="noopener">Dahan&nbsp;2009</a>). Es una <b>estimación docente</b>, nunca una clasificación regulatoria ni una base para pedir una bioexención.</li>
+    <!-- fin: bcs -->
     <li>La <b>vista 3D</b> se calcula en tu móvil: OpenChemLib construye un confórmero a partir del SMILES con la biblioteca de torsiones de la CSD. Es <i>una</i> conformación plausible y sin disolvente alrededor, no la conformación bioactiva ni la del cristal. El modelo de solubilidad no la usa para nada: predice solo con los 7 descriptores.</li>
     <li>La <b>lista local</b> trae 120 fármacos conocidos; cada SMILES viene de PubChem y se ha comprobado con RDKit (parsea, sin sales y con la fórmula molecular del fármaco real). Funciona sin conexión. Lo que no esté en la lista se busca <b>en vivo en PubChem</b>; si PubChem no responde, la lista local y el SMILES manual siguen funcionando.</li>
   </ul>
@@ -429,6 +436,9 @@ footer{text-align:center;font:400 11px/1.6 var(--mono);color:var(--tinta3);paddi
 <!-- inicio: ionizacion -->
 <script src="ionizacion.js"></script>
 <!-- fin: ionizacion -->
+<!-- inicio: bcs -->
+<script src="bcs.js"></script>
+<!-- fin: bcs -->
 <script src="RDKit_minimal.js"></script>
 <!-- inicio: exportar -->
 <script src="exportar.js"></script>
@@ -750,6 +760,21 @@ function calcular(){
     if(window.Ionizacion) Ionizacion.actualiza({smi, logS: logs, mw: d.amw});
   }catch(e){ console.error(e); }
   /* fin: ionizacion */
+
+  /* inicio: bcs — clasificación BCS provisional (bcs.js). Va detrás de la
+     ionización porque reutiliza su carácter ácido-base y su pKa para el peor
+     caso de pH. En try/catch, como la 3D: si fallara, lo de arriba sigue. */
+  try{
+    if(window.BCS){
+      // Préstamo del motor: bcs.js necesita calcular el log P del metoprolol
+      // con el MISMO RDKit para poder compararlo con el del fármaco.
+      BCS.usaMotor(s => { const m = RDKit.get_mol(s);
+        const o = JSON.parse(m.get_descriptors()); m.delete(); return o; });
+      BCS.actualiza({smi, nombre: nom || "Molécula a medida", logS: logs,
+                     mw: d.amw, logP: d.CrippenClogP});
+    }
+  }catch(e){ console.error(e); }
+  /* fin: bcs */
 
   if(nuevo || window.scrollY > $("res").offsetTop)
     $("res").scrollIntoView({block:"start", behavior: quieto()?"auto":"smooth"});
