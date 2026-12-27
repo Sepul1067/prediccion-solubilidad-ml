@@ -2,7 +2,7 @@
 
 Proyecto personal de aprendizaje. Un modelo sencillo que **estima la solubilidad en agua de una molécula a partir de su estructura química**, comparando un modelo lineal clásico con un Random Forest y explicando sus decisiones con SHAP.
 
-Autor: Estudiante de ultiml año en Farmacia (Universidad Miguel Hernández). Proyecto vinculado a mi Trabajo de Fin de Grado, *«Machine learning aplicado al diseño de formulaciones farmacéuticas y selección de excipientes»*.
+Autor: Estudiante de ultimo año en Farmacia (Universidad Miguel Hernández). Proyecto vinculado a mi Trabajo de Fin de Grado, *«Machine learning aplicado al diseño de formulaciones farmacéuticas y selección de excipientes»*.
 
 ---
 
