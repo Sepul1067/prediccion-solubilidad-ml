@@ -388,6 +388,18 @@ footer{text-align:center;font:400 11px/1.6 var(--mono);color:var(--tinta3);paddi
 <div class="card" id="comp">
   <h2>Comparación</h2>
   <table><thead><tr><th>Molécula</th><th class="n">log&thinsp;S</th><th class="n">mg/mL</th><th></th></tr></thead><tbody id="filas"></tbody></table>
+<!-- inicio: exportar -->
+  <hr class="card-sep">
+  <div id="exp" hidden>
+    <div class="exp-bot">
+      <button class="btn pri" id="exp-csv" type="button">Descargar CSV</button>
+      <button class="btn" id="exp-copia" type="button">Copiar al portapapeles</button>
+    </div>
+    <p class="exp-ayuda">El CSV lleva los siete descriptores y las dos predicciones, con <b>punto y coma</b> y <b>coma decimal</b>: se abre de un doble clic en Excel en español. Si tu navegador de móvil no descarga el archivo, usa <b>Copiar</b> y pégalo en una hoja de cálculo.</p>
+    <p class="exp-aviso" id="exp-aviso" hidden role="status"></p>
+    <textarea id="exp-texto" hidden readonly aria-label="Contenido del CSV para copiarlo a mano"></textarea>
+  </div>
+<!-- fin: exportar -->
 </div>
 
 <!-- ============================= Notas ============================== -->
@@ -409,6 +421,10 @@ footer{text-align:center;font:400 11px/1.6 var(--mono);color:var(--tinta3);paddi
 
 <script src="farmacos.js"></script>
 <script src="RDKit_minimal.js"></script>
+<!-- inicio: exportar -->
+<script src="exportar.js"></script>
+<!-- fin: exportar -->
+
 <script>
 const ETIQ = {MolLogP:"Lipofilia (MolLogP)",MolWt:"Peso molecular",NumHDonors:"Donadores de H",
   NumHAcceptors:"Aceptores de H",TPSA:"Superficie polar (TPSA)",NumRotatableBonds:"Enlaces rotables",
@@ -707,6 +723,14 @@ function calcular(){
     `<tr><td class="act">Random Forest <small>· el de arriba</small></td><td class="n">${f(logs)}</td></tr>
      <tr><td>Regresión lineal</td><td class="n">${f(lin)}</td></tr>`;
 
+  /* inicio: exportar */
+  if(window.EXPORTA) window.EXPORTA.registra({
+    smi, nombre: nom || "Molécula a medida", logs, sd, lin, mgml, clase: clasifica(mgml),
+    descriptores: M.descriptores.map((n,j) =>
+      [n, ETIQ[n], x[j], (n==="MolWt"||n==="MolLogP"||n==="TPSA") ? 2 : 0])
+  }, {f, fmg});
+  /* fin: exportar */
+
   const nuevo = $("res").style.display !== "block";
   $("res").style.display = "block";
   $("add").dataset.v = JSON.stringify([smi, logs, mgml]);
@@ -734,6 +758,9 @@ function pintaComp(){
      <td class="n">${f(r[2])}</td><td class="n">${fmg(r[3])}</td>
      <td style="width:1%"><button class="quitar" data-k="${k}" aria-label="Quitar">×</button></td></tr>`).join("");
   $("filas").querySelectorAll(".quitar").forEach(b=>b.onclick=()=>{ lista.splice(+b.dataset.k,1); pintaComp(); });
+  /* inicio: exportar */
+  if(window.EXPORTA) window.EXPORTA.sincroniza(lista);
+  /* fin: exportar */
 }
 
 $("calc").onclick = calcular;
