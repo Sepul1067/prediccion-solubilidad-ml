@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Predictor de solubilidad">
+  <rect width="32" height="32" rx="7.5" fill="#0c6a56"/>
+  <g stroke="#f2f7f5" stroke-width="2.2" stroke-linecap="round" opacity=".95">
+    <path d="M10.5 21.5 16 10.5 22.5 16.5"/>
+  </g>
+  <g fill="#f2f7f5">
+    <circle cx="10.5" cy="21.5" r="3.4"/>
+    <circle cx="16" cy="10.5" r="3.4"/>
+    <circle cx="22.5" cy="16.5" r="3.4"/>
+  </g>
+</svg>
