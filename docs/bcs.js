@@ -804,6 +804,18 @@
     _clase: clase,
     _est: est,
     _fuentes: FUENTES,
+    /* inicio: informe — el informe PDF (informe.js) necesita los mismos umbrales
+       y el mismo log P de referencia que se han usado en pantalla, para no poder
+       decir algo distinto. Se exponen de solo lectura, sin duplicar ningún
+       número en el otro archivo. */
+    constantes: {
+      VOL_REF_ML: VOL_REF_ML, PH_LO: PH_LO, PH_HI: PH_HI, TEMP_C: TEMP_C,
+      D0_LIMITE: D0_LIMITE, ABS_PCT: ABS_PCT, ERROR_LOGS: ERROR_LOGS,
+      METOPROLOL_LOGP_EXP: METOPROLOL_LOGP_EXP, METOPROLOL_ABS_PCT: METOPROLOL_ABS_PCT,
+      METOPROLOL_SMILES: METOPROLOL_SMILES, TECHO_MGML: TECHO_MGML, MARGEN_LOGP: MARGEN_LOGP
+    },
+    logPmetoprolol: function () { return logPref; },
+    /* fin: informe */
     DOSIS_VERIFICADAS: DOSIS_VERIFICADAS
   };
 })();

@@ -367,6 +367,10 @@ footer{text-align:center;font:400 11px/1.6 var(--mono);color:var(--tinta3);paddi
     <div class="acciones">
       <button class="btn" id="ver3d" aria-expanded="false" aria-controls="panel3d">Ver en 3D</button>
       <button class="btn" id="add" aria-label="Añadir esta molécula a la comparación">Comparar</button>
+<!-- inicio: informe -->
+      <button class="btn" id="informe-pdf" type="button"
+              aria-label="Descargar un informe en PDF de esta molécula">Informe PDF</button>
+<!-- fin: informe -->
     </div>
   </div>
 
@@ -443,6 +447,10 @@ footer{text-align:center;font:400 11px/1.6 var(--mono);color:var(--tinta3);paddi
 <!-- inicio: exportar -->
 <script src="exportar.js"></script>
 <!-- fin: exportar -->
+<!-- inicio: informe — jsPDF lo carga informe.js la primera vez que se pulsa el
+     botón, para no añadir 357 kB a la carga inicial en el móvil. -->
+<script src="informe.js"></script>
+<!-- fin: informe -->
 
 <script>
 const ETIQ = {MolLogP:"Lipofilia (MolLogP)",MolWt:"Peso molecular",NumHDonors:"Donadores de H",
@@ -713,6 +721,11 @@ function calcular(){
   const mgml = Math.pow(10, logs) * d.amw;
 
   $("dibujo").innerHTML = mol.get_svg(150,132);
+  /* inicio: informe — la fórmula molecular del informe PDF es la capa de
+     fórmula del InChI de RDKit, y hay que leerla antes de borrar la molécula. */
+  let formula = "";
+  try{ formula = (mol.get_inchi() || "").split("/")[1] || ""; }catch(e){ console.error(e); }
+  /* fin: informe */
   mol.delete();
 
   const nom = NOMBRES.get(smi);
@@ -749,6 +762,19 @@ function calcular(){
       [n, ETIQ[n], x[j], (n==="MolWt"||n==="MolLogP"||n==="TPSA") ? 2 : 0])
   }, {f, fmg});
   /* fin: exportar */
+
+  /* inicio: informe — ficha completa para el informe PDF (informe.js). Lleva
+     los mismos números que acaban de pintarse, más el rango de entrenamiento de
+     cada descriptor y el SVG 2D que ya ha dibujado RDKit. */
+  if(window.INFORME) window.INFORME.registra({
+    smi, nombre: nom || "Molécula a medida", logs, sd, lin, mgml, clase: clasifica(mgml),
+    mw: d.amw, logP: d.CrippenClogP, formula,
+    descriptores: M.descriptores.map((n,j) =>
+      [n, ETIQ[n], x[j], (n==="MolWt"||n==="MolLogP"||n==="TPSA") ? 2 : 0,
+       M.rangos[n][0], M.rangos[n][1]]),
+    svg: $("dibujo").innerHTML
+  });
+  /* fin: informe */
 
   const nuevo = $("res").style.display !== "block";
   $("res").style.display = "block";
