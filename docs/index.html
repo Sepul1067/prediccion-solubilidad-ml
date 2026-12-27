@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predictor de solubilidad acuosa</title>
+<meta name="claude:search" content="Aplicacion web que estima la solubilidad acuosa (logS) de una molecula a partir de su SMILES. Calcula descriptores moleculares con RDKit en el navegador y aplica un modelo Random Forest entrenado con el conjunto Delaney/ESOL. Muestra el dibujo de la molecula, la solubilidad en mg/mL, la clasificacion cualitativa y una tabla para comparar varios farmacos. Herramienta educativa de quimica farmaceutica y machine learning.">
+<style>
+:root{--bg:#f7f6f3;--card:#fff;--tx:#1f1d1a;--mut:#6b6761;--line:#e2ded6;--ac:#1a6b5a;--ac2:#e8f2ef;--warn:#8a5a00;--warnbg:#fdf3e0}
+@media (prefers-color-scheme:dark){:root{--bg:#171614;--card:#211f1d;--tx:#eceae6;--mut:#9b958c;--line:#35322e;--ac:#5fc4ab;--ac2:#1c2f2a;--warn:#e0b060;--warnbg:#2d2518}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px}
+.wrap{max-width:720px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Predictor de solubilidad acuosa</h1>
+<p class="sub">Escribe o pega un SMILES y el modelo estima su log&thinsp;S. Proyecto de aprendizaje: los números orientan, no sustituyen una medida.</p>
+
+<style>
+.entrada{display:flex;gap:8px;flex-wrap:wrap}
+#smiles{flex:1 1 220px;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--tx);font:15px ui-monospace,SFMono-Regular,Menlo,monospace}
+#smiles:focus{outline:2px solid var(--ac);outline-offset:1px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:11px 14px}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{font-size:13px;padding:6px 11px;border-radius:999px;background:var(--ac2);border:1px solid transparent;color:var(--tx)}
+.lbl{font-size:13px;color:var(--mut);margin:14px 0 6px}
+</style>
+<div class="card">
+  <div class="entrada">
+    <input id="smiles" placeholder="CC(=O)Nc1ccc(O)cc1" autocomplete="off" spellcheck="false">
+    <button class="pri" id="calc" disabled>Calcular</button>
+  </div>
+  <p class="lbl" style="margin-bottom:6px">Ejemplos:</p>
+  <div class="chips" id="chips"></div>
+  <p class="lbl" id="estado">Cargando RDKit y el modelo…</p>
+</div>
+
+<style>
+#res{display:none}
+.top{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.dib{width:150px;height:120px;flex:0 0 auto;background:#fff;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.dib svg{max-width:100%;max-height:100%}
+.cifras{flex:1 1 200px;min-width:0}
+.big{font-size:30px;font-weight:650;line-height:1.1}
+.big span{font-size:15px;font-weight:400;color:var(--mut)}
+.clase{display:inline-block;margin-top:8px;font-size:13px;padding:4px 10px;border-radius:999px;background:var(--ac2);color:var(--ac);font-weight:600}
+.seg{height:7px;border-radius:4px;background:linear-gradient(90deg,#b4532c,#c79a2e,#3f9b74);margin:14px 0 4px;position:relative}
+.seg i{position:absolute;top:-4px;width:3px;height:15px;background:var(--tx);border-radius:2px}
+.segtx{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.fuera{color:var(--warn);font-weight:600}
+.aviso{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px}
+h2{font-size:15px;margin:0 0 10px}
+.dos{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+</style>
+<div class="card" id="res">
+  <div class="top">
+    <div class="dib" id="dibujo"></div>
+    <div class="cifras">
+      <div class="big" id="logs">—</div>
+      <div class="big" id="mgml" style="font-size:19px;margin-top:2px"></div>
+      <div class="clase" id="clase"></div>
+    </div>
+  </div>
+  <div class="seg"><i id="marca" style="left:50%"></i></div>
+  <div class="segtx"><span>insoluble (−8)</span><span>muy soluble (+1)</span></div>
+  <div class="dos">
+    <button id="add">Añadir a la comparación</button>
+  </div>
+  <div id="avisos"></div>
+  <h2 style="margin-top:18px">Descriptores calculados</h2>
+  <table><tbody id="desc"></tbody></table>
+  <h2 style="margin-top:18px">Los dos modelos</h2>
+  <table><tbody id="mods"></tbody></table>
+</div>
+
+<style>
+#comp{display:none}
+.vacia{color:var(--mut);font-size:14px}
+.quitar{background:none;border:none;color:var(--mut);padding:2px 6px;cursor:pointer;font-size:16px}
+</style>
+<div class="card" id="comp">
+  <h2>Comparación</h2>
+  <table><thead><tr><th>Molécula</th><th class="n">log&thinsp;S</th><th class="n">mg/mL</th><th></th></tr></thead><tbody id="filas"></tbody></table>
+</div>
+
+<style>
+.notas{font-size:13px;color:var(--mut);line-height:1.55}
+.notas li{margin-bottom:6px}
+.notas a{color:var(--ac)}
+</style>
+<div class="card notas">
+  <h2>Qué hay detrás y qué no te creas</h2>
+  <ul style="padding-left:18px;margin:0">
+    <li>Modelo <b>Random Forest</b> (100 árboles) entrenado con <b>1.128 moléculas</b> del conjunto público Delaney/ESOL (2004), con 7 descriptores calculados con RDKit.</li>
+    <li>Sobre 226 moléculas no vistas: <b>RMSE 0,81 · R² 0,86</b>. La regresión lineal se queda en R² 0,77.</li>
+    <li>El error típico es de <b>0,8 unidades de log&thinsp;S</b>, es decir, un factor de ~6 en la concentración. Sirve para ordenar y comparar, no para fijar una concentración.</li>
+    <li>El conjunto es de 2004 y tiene muchos pesticidas e hidrocarburos pequeños. Con una molécula grande y moderna (&gt;500&nbsp;Da) extrapola mal, y la app te avisa.</li>
+    <li>No tiene en cuenta pH, forma salina, polimorfo ni temperatura. Todo eso manda en la realidad.</li>
+    <li>Los SMILES los puedes copiar de PubChem, campo <i>Canonical SMILES</i>.</li>
+  </ul>
+</div>
+</div>
+
+<script src="RDKit_minimal.js"></script>
+<script>
+const EJEMPLOS = [
+  ["Paracetamol","CC(=O)Nc1ccc(O)cc1"],["Ibuprofeno","CC(C)Cc1ccc(cc1)C(C)C(=O)O"],
+  ["Aspirina","CC(=O)Oc1ccccc1C(=O)O"],["Cafeína","Cn1cnc2c1c(=O)n(C)c(=O)n2C"],
+  ["Diazepam","CN1c2ccc(Cl)cc2C(=NCC1=O)c1ccccc1"],["Griseofulvina","COC1=CC(=O)CC(C)C12Oc1c(Cl)c(OC)cc(OC)c1C2=O"],
+  ["Atorvastatina","CC(C)c1c(C(=O)Nc2ccccc2)c(-c2ccccc2)c(-c2ccc(F)cc2)n1CCC(O)CC(O)CC(=O)O"]
+];
+const ETIQ = {MolLogP:"Lipofilia (MolLogP)",MolWt:"Peso molecular",NumHDonors:"Donadores de H",
+  NumHAcceptors:"Aceptores de H",TPSA:"Superficie polar (TPSA)",NumRotatableBonds:"Enlaces rotables",
+  NumAromaticRings:"Anillos aromáticos"};
+const CLAVE_JS = {MolLogP:"CrippenClogP",MolWt:"amw",NumHDonors:"NumHBD",NumHAcceptors:"NumHBA",
+  TPSA:"tpsa",NumRotatableBonds:"NumRotatableBonds",NumAromaticRings:"NumAromaticRings"};
+
+let RDKit=null, M=null, lista=[];
+const $ = id => document.getElementById(id);
+
+EJEMPLOS.forEach(([n,s])=>{
+  const b=document.createElement("button"); b.className="chip"; b.textContent=n;
+  b.onclick=()=>{ $("smiles").value=s; calcular(); };
+  $("chips").appendChild(b);
+});
+
+function predRF(x){
+  let suma=0; const preds=[];
+  for(const t of M.rf){ let n=0; while(t.i[n]!==-1){ n = x[t.f[n]]<=t.u[n] ? t.i[n] : t.d[n]; }
+    preds.push(t.v[n]); suma+=t.v[n]; }
+  const m=suma/preds.length;
+  const sd=Math.sqrt(preds.reduce((a,p)=>a+(p-m)**2,0)/preds.length);
+  return [m,sd];
+}
+function predLin(x){ return M.lineal.coef.reduce((a,c,j)=>a+c*x[j], M.lineal.intercepto); }
+
+function clasifica(mgml){
+  if(mgml>100) return "Muy soluble";
+  if(mgml>10)  return "Soluble";
+  if(mgml>1)   return "Poco soluble";
+  if(mgml>0.1) return "Muy poco soluble";
+  return "Prácticamente insoluble";
+}
+const f = (v,d=2) => v.toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function calcular(){
+  const smi = $("smiles").value.trim();
+  if(!smi || !RDKit || !M) return;
+  let mol;
+  try { mol = RDKit.get_mol(smi); } catch(e) { mol = null; }
+  if(!mol || !mol.is_valid()){ if(mol) mol.delete();
+    $("estado").textContent = "Ese SMILES no es válido. Revisa paréntesis y mayúsculas."; return; }
+  $("estado").textContent = "";
+
+  const d = JSON.parse(mol.get_descriptors());
+  const x = M.descriptores.map(n => d[CLAVE_JS[n]]);
+  const [logs, sd] = predRF(x);
+  const lin = predLin(x);
+  const mgml = Math.pow(10, logs) * d.amw;
+
+  $("dibujo").innerHTML = mol.get_svg(150,120);
+  mol.delete();
+
+  $("logs").innerHTML = `log&thinsp;S = ${f(logs)} <span>± ${f(sd)}</span>`;
+  $("mgml").textContent = (mgml>=1? f(mgml,1) : mgml.toPrecision(2)) + " mg/mL aprox.";
+  $("clase").textContent = clasifica(mgml);
+  $("marca").style.left = Math.max(0,Math.min(100,(logs+8)/9*100)) + "%";
+
+  const fuera = [];
+  $("desc").innerHTML = M.descriptores.map((n,j)=>{
+    const [lo,hi] = M.rangos[n], v = x[j], mal = v<lo || v>hi;
+    if(mal) fuera.push(ETIQ[n]);
+    return `<tr><td>${ETIQ[n]}</td><td class="n ${mal?'fuera':''}">${f(v, n==="MolWt"||n==="MolLogP"||n==="TPSA"?2:0)}</td></tr>`;
+  }).join("");
+
+  $("avisos").innerHTML = fuera.length
+    ? `<div class="aviso">Esta molécula queda fuera del rango de entrenamiento en: ${fuera.join(", ")}. La predicción es poco fiable.</div>`
+    : (sd>0.9 ? `<div class="aviso">Los árboles del modelo no se ponen de acuerdo (dispersión ${f(sd)}). Tómalo con reservas.</div>` : "");
+
+  $("mods").innerHTML =
+    `<tr><td>Random Forest <small style="color:var(--mut)">(el que se muestra arriba)</small></td><td class="n">${f(logs)}</td></tr>
+     <tr><td>Regresión lineal</td><td class="n">${f(lin)}</td></tr>`;
+
+  $("res").style.display = "block";
+  $("add").dataset.v = JSON.stringify([smi, logs, mgml]);
+}
+
+$("add").onclick = () => {
+  const [smi, logs, mgml] = JSON.parse($("add").dataset.v || "null") || [];
+  if(!smi) return;
+  const nom = (EJEMPLOS.find(e=>e[1]===smi)||[smi])[0];
+  if(!lista.some(r=>r[0]===smi)) lista.push([smi, nom, logs, mgml]);
+  pintaComp();
+};
+function pintaComp(){
+  $("comp").style.display = lista.length ? "block" : "none";
+  lista.sort((a,b)=>b[2]-a[2]);
+  $("filas").innerHTML = lista.map((r,k)=>
+    `<tr><td style="word-break:break-all">${r[1].length>22? r[1].slice(0,22)+"…" : r[1]}</td>
+     <td class="n">${f(r[2])}</td><td class="n">${r[3]>=1? f(r[3],1) : r[3].toPrecision(2)}</td>
+     <td><button class="quitar" data-k="${k}" aria-label="Quitar">×</button></td></tr>`).join("");
+  $("filas").querySelectorAll(".quitar").forEach(b=>b.onclick=()=>{ lista.splice(+b.dataset.k,1); pintaComp(); });
+}
+
+$("calc").onclick = calcular;
+$("smiles").addEventListener("keydown", e => { if(e.key==="Enter") calcular(); });
+
+Promise.all([
+  initRDKitModule({locateFile: f => f}),
+  fetch("modelo.json").then(r=>r.json())
+]).then(([rd, mod])=>{
+  RDKit = rd; M = mod;
+  $("calc").disabled = false;
+  $("estado").textContent = "Listo. Prueba con un ejemplo o pega tu SMILES.";
+}).catch(err=>{
+  $("estado").textContent = "No se ha podido cargar el motor de química: " + (err && err.message ? err.message : err) + ". Prueba a recargar.";
+  console.error(err);
+});
+</script>
+</body>
+</html>

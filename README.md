@@ -4,6 +4,13 @@ Proyecto personal de aprendizaje. Un modelo sencillo que **estima la solubilidad
 
 Autor: Estudiante de ultimo año en Farmacia (Universidad Miguel Hernández). Proyecto vinculado a mi Trabajo de Fin de Grado, *«Machine learning aplicado al diseño de formulaciones farmacéuticas y selección de excipientes»*.
 
+
+## Demo en línea
+
+**[Abrir la calculadora](https://sepul1067.github.io/prediccion-solubilidad-ml/)** — escribe o pega un SMILES y el modelo estima su solubilidad en el navegador, sin instalar nada.
+
+La demo calcula los descriptores con RDKit compilado a WebAssembly y aplica el mismo Random Forest entrenado aquí, exportado a JSON (`docs/modelo.json`, generado con `docs/exporta_modelo.py`). Avisa cuando la molécula queda fuera del rango de entrenamiento o cuando los árboles del modelo discrepan entre sí, en lugar de dar un número con falsa seguridad.
+
 ---
 
 ## 1. Qué problema resuelve
