@@ -51,6 +51,14 @@ La demo calcula los descriptores con RDKit compilado a WebAssembly y aplica el m
 
 Todo ocurre en el navegador, sin servidor: los descriptores se calculan con RDKit compilado a WebAssembly y el modelo viaja como JSON. Además del dibujo plano, el botón **Ver en 3D** genera un confórmero de la molécula con OpenChemLib y lo muestra en un visor propio que se puede girar con el dedo, acercar y cambiar entre varillas, esferas y varillas o espacio lleno. Es un confórmero plausible, no el de menor energía: sirve para ver la forma de la molécula, no para hacer cálculos sobre ella.
 
+A partir de la predicción, la aplicación añade tres cosas sugeridas por el tutor de este TFG, profesor de Tecnología Farmacéutica:
+
+- **Solubilidad intrínseca (S₀) y solubilidad frente al pH.** El conjunto Delaney/ESOL se depuró de especies ionizadas (Delaney 2004 excluyó el 12 % de compuestos cargados a pH 7), así que la predicción se interpreta como log S₀. A partir de ahí, con el carácter ácido-base y el pKa que introduce el usuario, se aplica Henderson-Hasselbalch y se dibuja la curva entre pH 1 y 8.
+- **Clasificación provisional del BCS.** Con la dosis, el número de dosis D₀ = (dosis/250 mL)/S, usando la solubilidad mínima del intervalo pH 1,2–6,8 (criterio de la ICH M9), y un criterio sustitutivo de permeabilidad comparando el log P con el del metoprolol. Es orientativa y docente, nunca una clasificación regulatoria.
+- **Informe en PDF** de la molécula, con todos los datos y, junto a cada uno, cómo se ha calculado y de qué fuente sale cada umbral.
+
+La tabla de comparación se exporta a **CSV** listo para Excel en español.
+
 ---
 
 ## 1. Qué problema resuelve
