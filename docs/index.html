@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Predictor de solubilidad acuosa</title>
-<meta name="claude:search" content="Aplicacion web que estima la solubilidad acuosa (logS) de una molecula a partir de su SMILES. Calcula descriptores moleculares con RDKit en el navegador y aplica un modelo Random Forest entrenado con el conjunto Delaney/ESOL. Muestra el dibujo de la molecula, la solubilidad en mg/mL, la clasificacion cualitativa y una tabla para comparar varios farmacos. Herramienta educativa de quimica farmaceutica y machine learning.">
+<meta name="claude:search" content="Aplicacion web que estima la solubilidad acuosa (logS) de una molecula a partir de su SMILES. Calcula descriptores moleculares con RDKit en el navegador y aplica un modelo Random Forest entrenado con el conjunto Delaney/ESOL. Muestra el dibujo de la molecula en 2D, una vista 3D interactiva (varillas, esferas y varillas o espacio lleno) generada en el navegador con OpenChemLib, la solubilidad en mg/mL, la clasificacion cualitativa y una tabla para comparar varios farmacos. Herramienta educativa de quimica farmaceutica y machine learning.">
 <style>
 :root{--bg:#f7f6f3;--card:#fff;--tx:#1f1d1a;--mut:#6b6761;--line:#e2ded6;--ac:#1a6b5a;--ac2:#e8f2ef;--warn:#8a5a00;--warnbg:#fdf3e0}
 @media (prefers-color-scheme:dark){:root{--bg:#171614;--card:#211f1d;--tx:#eceae6;--mut:#9b958c;--line:#35322e;--ac:#5fc4ab;--ac2:#1c2f2a;--warn:#e0b060;--warnbg:#2d2518}}
@@ -46,8 +46,10 @@ button:disabled{opacity:.5;cursor:default}
 <style>
 #res{display:none}
 .top{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.col2d{flex:0 0 auto;width:150px;display:flex;flex-direction:column;gap:6px}
 .dib{width:150px;height:120px;flex:0 0 auto;background:#fff;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .dib svg{max-width:100%;max-height:100%}
+#ver3d{width:100%;padding:7px 8px;font-size:13px;line-height:1.2}
 .cifras{flex:1 1 200px;min-width:0}
 .big{font-size:30px;font-weight:650;line-height:1.1}
 .big span{font-size:15px;font-weight:400;color:var(--mut)}
@@ -63,10 +65,31 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .aviso{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px}
 h2{font-size:15px;margin:0 0 10px}
 .dos{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+/* Vista 3D */
+#panel3d{margin-top:18px}
+.cab3d{display:flex;gap:8px 12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.cab3d h2{margin:0}
+.reps{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
+.reps button{font-size:12px;padding:5px 10px;border:none;background:none;border-radius:999px;color:var(--mut);line-height:1.2}
+.reps button[aria-pressed="true"]{background:var(--ac);color:#fff;font-weight:600}
+.lienzo{position:relative;width:100%;height:280px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+@media (max-width:420px){.lienzo{height:240px}}
+#c3d{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#c3d.arrastrando{cursor:grabbing}
+.capa3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;font-size:13px;color:var(--mut);background:var(--bg)}
+.capa3d[hidden]{display:none}
+.giro{width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--ac);border-radius:50%;animation:gira .8s linear infinite;flex:0 0 auto}
+@keyframes gira{to{transform:rotate(360deg)}}
+.pista{font-size:12px;color:var(--mut);margin:8px 0 0}
+#panel3d.fallo .reps,#panel3d.fallo .pista{display:none}
+.enlace{background:none;border:none;padding:0;color:var(--ac);text-decoration:underline;font-size:12px}
 </style>
 <div class="card" id="res">
   <div class="top">
-    <div class="dib" id="dibujo"></div>
+    <div class="col2d">
+      <div class="dib" id="dibujo"></div>
+      <button id="ver3d" aria-expanded="false" aria-controls="panel3d">Ver en 3D</button>
+    </div>
     <div class="cifras">
       <div class="big" id="logs">—</div>
       <div class="big" id="mgml" style="font-size:19px;margin-top:2px"></div>
@@ -79,6 +102,19 @@ h2{font-size:15px;margin:0 0 10px}
     <button id="add">Añadir a la comparación</button>
   </div>
   <div id="avisos"></div>
+
+  <div id="panel3d" hidden>
+    <div class="cab3d">
+      <h2>Estructura en 3D</h2>
+      <div class="reps" id="reps" role="group" aria-label="Representación"></div>
+    </div>
+    <div class="lienzo" id="lienzo">
+      <canvas id="c3d" aria-label="Modelo tridimensional de la molécula"></canvas>
+      <div class="capa3d" id="capa3d"><span class="giro"></span> Generando la geometría 3D…</div>
+    </div>
+    <p class="pista">Arrastra para girar, pellizca o usa la rueda para acercar. <button class="enlace" id="recentrar">Centrar</button></p>
+  </div>
+
   <h2 style="margin-top:18px">Descriptores calculados</h2>
   <table><tbody id="desc"></tbody></table>
   <h2 style="margin-top:18px">Los dos modelos</h2>
@@ -108,6 +144,7 @@ h2{font-size:15px;margin:0 0 10px}
     <li>El error típico es de <b>0,8 unidades de log&thinsp;S</b>, es decir, un factor de ~6 en la concentración. Sirve para ordenar y comparar, no para fijar una concentración.</li>
     <li>El conjunto es de 2004 y tiene muchos pesticidas e hidrocarburos pequeños. Con una molécula grande y moderna (&gt;500&nbsp;Da) extrapola mal, y la app te avisa.</li>
     <li>No tiene en cuenta pH, forma salina, polimorfo ni temperatura. Todo eso manda en la realidad.</li>
+    <li>La <b>vista 3D</b> se calcula en tu móvil: OpenChemLib construye un confórmero a partir del SMILES con la biblioteca de torsiones de la CSD. Es <i>una</i> conformación plausible y sin disolvente alrededor, no la conformación bioactiva ni la del cristal. El modelo de solubilidad no la usa para nada: predice solo con los 7 descriptores.</li>
     <li>Los SMILES los puedes copiar de PubChem, campo <i>Canonical SMILES</i>.</li>
   </ul>
 </div>
@@ -195,6 +232,11 @@ function calcular(){
 
   $("res").style.display = "block";
   $("add").dataset.v = JSON.stringify([smi, logs, mgml]);
+
+  // La vista 3D es opcional: si falla, lo de arriba ya está en pantalla.
+  try{
+    if(smi !== smiActual){ smiActual = smi; visor.geo = null; if(abierto) pide3d(); }
+  }catch(e){ console.error(e); }
 }
 
 $("add").onclick = () => {
@@ -216,6 +258,271 @@ function pintaComp(){
 
 $("calc").onclick = calcular;
 $("smiles").addEventListener("keydown", e => { if(e.key==="Enter") calcular(); });
+
+/* ====================== Vista 3D ======================
+   Las coordenadas 3D las genera OpenChemLib en el navegador (ConformerGenerator,
+   biblioteca de torsiones de la CSD). La build RDKit_minimal que usa el resto de
+   la página solo trae el depictor 2D, no sabe generar confórmeros.
+   El dibujo lo hace este visor sobre un <canvas> 2D: esferas con degradado y
+   enlaces partidos por el centro, ordenados por profundidad. Sin WebGL ni CDN,
+   así que si algo falla solo se cae el panel 3D, nunca la predicción.        */
+
+const RADIO = {1:1.10,6:1.70,7:1.55,8:1.52,9:1.47,14:2.10,15:1.80,16:1.80,17:1.75,35:1.85,53:1.98};
+const PALETA = {
+  claro:{0:"#7e756a",1:"#9c968d",6:"#44423d",7:"#2f6bb0",8:"#c0392b",9:"#4e9e3e",15:"#d2691e",16:"#b8912a",17:"#3f9b74",35:"#8a5a00",53:"#6b4ba3"},
+  oscuro:{0:"#998f82",1:"#efece6",6:"#7f7a72",7:"#78a9ee",8:"#e8685a",9:"#8fd07a",15:"#eb9b5c",16:"#dcb956",17:"#5fc4ab",35:"#d2a05a",53:"#b296e0"}
+};
+const REPS = [["varillas","Varillas"],["bolas","Esferas y varillas"],["lleno","Espacio lleno"]];
+const oscuro = () => matchMedia("(prefers-color-scheme: dark)").matches;
+const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const aRGB = c => c[0]==="#"
+  ? [parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]
+  : c.match(/\d+/g).slice(0,3).map(Number);
+function mezcla(a,b,t){ const A=aRGB(a),B=aRGB(b);
+  return "rgb("+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(",")+")"; }
+
+const visor = {
+  geo:null, rep:"bolas", zoom:1, R:[1,0,0, 0,1,0, 0,0,1], sucio:true, girando:true, vivo:false,
+  cv:null, ctx:null, w:0, h:0,
+
+  init(){
+    this.cv = $("c3d"); this.ctx = this.cv.getContext("2d");
+    REPS.forEach(([k,txt])=>{
+      const b=document.createElement("button"); b.textContent=txt; b.type="button";
+      b.setAttribute("aria-pressed", k===this.rep ? "true":"false");
+      b.onclick=()=>{ this.rep=k; this.sucio=true;
+        $("reps").querySelectorAll("button").forEach((o,j)=>o.setAttribute("aria-pressed", REPS[j][0]===k?"true":"false")); };
+      $("reps").appendChild(b);
+    });
+    $("recentrar").onclick = () => { this.R=[1,0,0,0,1,0,0,0,1]; this.zoom=1; this.sucio=true; };
+    this.raton(); this.mide();
+    if(window.ResizeObserver) new ResizeObserver(()=>this.mide()).observe($("lienzo"));
+    else addEventListener("resize", ()=>this.mide());
+    const mq = matchMedia("(prefers-color-scheme: dark)");
+    (mq.addEventListener ? mq.addEventListener.bind(mq,"change") : mq.addListener.bind(mq))(()=>{ this.sucio=true; });
+  },
+
+  mide(){
+    const r = $("lienzo").getBoundingClientRect(), d = Math.min(2, devicePixelRatio||1);
+    this.w = Math.max(1, Math.round(r.width)); this.h = Math.max(1, Math.round(r.height));
+    this.cv.width = Math.round(this.w*d); this.cv.height = Math.round(this.h*d);
+    this.ctx.setTransform(d,0,0,d,0,0); this.sucio = true;
+  },
+
+  carga(geo){
+    // Centra en el centroide y gira la molécula a sus ejes propios (el eje más
+    // largo en horizontal), para que entre bien en un lienzo apaisado.
+    const n=geo.el.length, X=geo.xyz, c=[0,0,0], at=i=>[X[i*3],X[i*3+1],X[i*3+2]];
+    for(let i=0;i<n;i++){ c[0]+=X[i*3]; c[1]+=X[i*3+1]; c[2]+=X[i*3+2]; }
+    for(let k=0;k<3;k++){ c[k]/=n; for(let i=0;i<n;i++) X[i*3+k]-=c[k]; }
+
+    const res=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], pe=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    const nor=a=>{ const m=Math.hypot(a[0],a[1],a[2])||1; return [a[0]/m,a[1]/m,a[2]/m]; };
+    const vec=(a,b)=>[a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+
+    let u=[1,0,0], d=-1;                                  // eje 1: los dos átomos más separados
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+      const v=res(at(i),at(j)), m=pe(v,v); if(m>d){ d=m; u=v; } }
+    u=nor(u);
+    let v=[0,1,0]; d=-1;                                  // eje 2: lo que más se aleja de ese eje
+    for(let i=0;i<n;i++){ const a=at(i), p=pe(a,u), q=[a[0]-p*u[0],a[1]-p*u[1],a[2]-p*u[2]], m=pe(q,q);
+      if(m>d){ d=m; v=q; } }
+    v = d>1e-6 ? nor(v) : nor(Math.abs(u[0])<0.9 ? vec(u,[1,0,0]) : vec(u,[0,1,0]));
+    const w=vec(u,v);
+
+    const ex=[0,0,0];
+    for(let i=0;i<n;i++){
+      const a=at(i), r=(RADIO[geo.el[i]]||1.7)*0.5, p=[pe(a,u),pe(a,v),pe(a,w)];
+      for(let k=0;k<3;k++){ X[i*3+k]=p[k]; ex[k]=Math.max(ex[k], Math.abs(p[k])+r); }
+    }
+    geo.ex = ex.map(e=>Math.max(e,1.2));
+    this.geo=geo; this.R=[1,0,0,0,1,0,0,0,1]; this.zoom=1;
+    this.girando = !quieto(); this.sucio = true; this.arranca();
+  },
+
+  arranca(){ if(this.vivo) return; this.vivo=true; const paso=()=>{
+      if(!this.vivo) return;
+      if(this.girando){ this.gira(0.45,0); }
+      if(this.sucio){ this.sucio=false; this.pinta(); }
+      requestAnimationFrame(paso); }; requestAnimationFrame(paso); },
+  para(){ this.vivo=false; },
+
+  gira(dx,dy){
+    const a=dy*0.009, b=dx*0.009, R=this.R;
+    const cx=Math.cos(a), sx=Math.sin(a), cy=Math.cos(b), sy=Math.sin(b);
+    const M=[cy,sx*sy,cx*sy, 0,cx,-sx, -sy,sx*cy,cx*cy], O=new Array(9);
+    for(let i=0;i<3;i++) for(let j=0;j<3;j++)
+      O[i*3+j]=M[i*3]*R[j]+M[i*3+1]*R[3+j]+M[i*3+2]*R[6+j];
+    this.R=O; this.sucio=true;
+  },
+
+  raton(){
+    const cv=this.cv; let act=new Map(), ult=null, sep0=0, z0=1;
+    const pos = e => ({x:e.clientX, y:e.clientY});
+    cv.addEventListener("pointerdown", e=>{
+      cv.setPointerCapture(e.pointerId); act.set(e.pointerId,pos(e));
+      this.girando=false; cv.classList.add("arrastrando");
+      if(act.size===2){ const [a,b]=[...act.values()]; sep0=Math.hypot(a.x-b.x,a.y-b.y); z0=this.zoom; }
+      ult = pos(e);
+    });
+    cv.addEventListener("pointermove", e=>{
+      if(!act.has(e.pointerId)) return; act.set(e.pointerId,pos(e));
+      if(act.size>=2){ const [a,b]=[...act.values()], s=Math.hypot(a.x-b.x,a.y-b.y);
+        if(sep0>4) this.zoom = Math.max(0.5, Math.min(4, z0*s/sep0)); this.sucio=true; return; }
+      const p=pos(e); if(ult) this.gira(p.x-ult.x, p.y-ult.y); ult=p;
+    });
+    const fin = e=>{ act.delete(e.pointerId); if(!act.size){ ult=null; cv.classList.remove("arrastrando"); }
+      if(act.size===1) ult = [...act.values()][0]; };
+    ["pointerup","pointercancel","pointerleave"].forEach(t=>cv.addEventListener(t,fin));
+    cv.addEventListener("wheel", e=>{ e.preventDefault(); this.girando=false;
+      this.zoom = Math.max(0.5, Math.min(4, this.zoom*(e.deltaY<0?1.12:0.893))); this.sucio=true; }, {passive:false});
+    cv.addEventListener("dblclick", ()=>{ this.R=[1,0,0,0,1,0,0,0,1]; this.zoom=1; this.sucio=true; });
+  },
+
+  pinta(){
+    const g=this.geo, ctx=this.ctx, w=this.w, h=this.h;
+    ctx.clearRect(0,0,w,h);
+    if(!g) return;
+    const osc=oscuro(), col=PALETA[osc?"oscuro":"claro"], fondo=osc?"#171614":"#f7f6f3";
+    const n=g.el.length, R=this.R, p=new Float32Array(n*3);
+    let zmin=1e9, zmax=-1e9;
+    for(let i=0;i<n;i++){
+      const x=g.xyz[i*3], y=g.xyz[i*3+1], z=g.xyz[i*3+2];
+      const X=R[0]*x+R[1]*y+R[2]*z, Y=R[3]*x+R[4]*y+R[5]*z, Z=R[6]*x+R[7]*y+R[8]*z;
+      p[i*3]=X; p[i*3+1]=Y; p[i*3+2]=Z;
+      if(Z<zmin) zmin=Z; if(Z>zmax) zmax=Z;
+    }
+    // Encaje: el eje largo a lo ancho; al girar, lo más que puede asomar por
+    // la vertical es el segundo eje, así que nunca se sale del lienzo.
+    const vert = Math.max(g.ex[1], g.ex[2]);
+    const holgura = this.rep==="lleno" ? 0.8 : 1;   // en espacio lleno las esferas son el doble de gordas
+    const esc = Math.min(w/(2.12*g.ex[0]), h/(2.12*vert))*this.zoom*holgura, cx=w/2, cy=h/2;
+    const sx = i => cx + p[i*3]*esc, sy = i => cy - p[i*3+1]*esc;
+    const prof = z => zmax-zmin < 0.01 ? 1 : 0.42 + 0.58*(z-zmin)/(zmax-zmin);
+    const tono = (c,z) => mezcla(c, fondo, (1-prof(z))*0.8);
+
+    const rVar = this.rep==="varillas" ? 0.17 : 0.115;
+    const rAt = i => this.rep==="lleno" ? (RADIO[g.el[i]]||1.7)
+               : this.rep==="varillas" ? rVar : (RADIO[g.el[i]]||1.7)*0.31;
+
+    const piezas=[];
+    for(let i=0;i<n;i++) piezas.push({z:p[i*3+2], f:()=>{
+      const r=rAt(i)*esc; if(r<0.4) return;
+      const c=tono(col[g.el[i]]||col[0], p[i*3+2]), X=sx(i), Y=sy(i);
+      const gr=ctx.createRadialGradient(X-r*0.34,Y-r*0.38,r*0.05,X,Y,r*1.02);
+      gr.addColorStop(0, mezcla(col[g.el[i]]||col[0], osc?"#ffffff":"#ffffff", 0.62));
+      gr.addColorStop(0.5, c);
+      gr.addColorStop(1, mezcla(c, osc?"#000000":"#4a443c", 0.42));
+      ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(X,Y,r,0,6.2832); ctx.fill();
+    }});
+
+    if(this.rep!=="lleno"){
+      ctx.lineCap="round";
+      for(let b=0;b<g.enl.length/3;b++){
+        const i=g.enl[b*3], j=g.enl[b*3+1], ord=g.enl[b*3+2];
+        const x1=sx(i), y1=sy(i), x2=sx(j), y2=sy(j), zm=(p[i*3+2]+p[j*3+2])/2;
+        const mx=(x1+x2)/2, my=(y1+y2)/2;
+        const L=Math.hypot(x2-x1,y2-y1)||1, ux=-(y2-y1)/L, uy=(x2-x1)/L;
+        const multi = ord>1 && this.rep!=="varillas";
+        const gr = multi ? rVar*esc*0.62 : rVar*esc;
+        const offs = !multi ? [0] : ord===2 ? [-1,1] : [-1.75,0,1.75];
+        piezas.push({z:zm, f:()=>{
+          ctx.lineWidth = Math.max(1, gr*2);
+          offs.forEach(o=>{
+            const dx=ux*o*gr*1.9, dy=uy*o*gr*1.9;
+            ctx.strokeStyle = tono(col[g.el[i]]||col[0], p[i*3+2]);
+            ctx.beginPath(); ctx.moveTo(x1+dx,y1+dy); ctx.lineTo(mx+dx,my+dy); ctx.stroke();
+            ctx.strokeStyle = tono(col[g.el[j]]||col[0], p[j*3+2]);
+            ctx.beginPath(); ctx.moveTo(mx+dx,my+dy); ctx.lineTo(x2+dx,y2+dy); ctx.stroke();
+          });
+        }});
+      }
+    }
+    piezas.sort((a,b)=>a.z-b.z).forEach(q=>q.f());
+  }
+};
+
+/* --- generación de coordenadas: worker si se puede, si no hilo principal --- */
+function extraeGeo(mol){
+  const na=mol.getAllAtoms(), nb=mol.getAllBonds();
+  const el=new Int16Array(na), xyz=new Float32Array(na*3), enl=new Int32Array(nb*3);
+  for(let i=0;i<na;i++){ el[i]=mol.getAtomicNo(i);
+    xyz[i*3]=mol.getAtomX(i); xyz[i*3+1]=mol.getAtomY(i); xyz[i*3+2]=mol.getAtomZ(i); }
+  for(let b=0;b<nb;b++){ enl[b*3]=mol.getBondAtom(0,b); enl[b*3+1]=mol.getBondAtom(1,b);
+    enl[b*3+2]=Math.max(1,Math.min(3,mol.getBondOrder(b)||1)); }
+  return {el,xyz,enl};
+}
+
+let wk=null, hayWorker=true, pend=new Map(), nPet=0, oclP=null;
+function worker(){
+  if(wk || !hayWorker) return wk;
+  try{
+    wk = new Worker("geometria3d.js", {type:"module"});
+    wk.onmessage = ev => { const {id,ok,geo,error}=ev.data||{}; const pr=pend.get(id);
+      if(!pr) return; pend.delete(id); ok ? pr.res(geo) : pr.rej(new Error(error||"error desconocido")); };
+    wk.onerror = () => { hayWorker=false; try{ wk.terminate(); }catch(e){}
+      wk=null; pend.forEach(pr=>pr.rej(new Error("el worker no ha podido arrancar"))); pend.clear(); };
+  }catch(e){ hayWorker=false; wk=null; }
+  return wk;
+}
+function cargaOCL(){
+  if(!oclP) oclP = import("./openchemlib.js").then(OCL =>
+      fetch("openchemlib-recursos.json").then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.text(); })
+        .then(t=>{ OCL.Resources.register(t); return OCL; }))
+    .catch(e=>{ oclP=null; throw e; });
+  return oclP;
+}
+async function geometria(smi){
+  if(hayWorker){
+    const w = worker();
+    if(w){
+      const id = "g"+(++nPet);
+      try{ return await new Promise((res,rej)=>{ pend.set(id,{res,rej}); w.postMessage({id,smiles:smi}); }); }
+      catch(e){ if(hayWorker) throw e; }   // si el worker murió, seguimos en el hilo principal
+    }
+  }
+  const OCL = await cargaOCL();
+  await new Promise(r=>setTimeout(r,20));  // deja repintar el "generando…" antes de bloquear
+  const conf = new OCL.ConformerGenerator(20250101).getOneConformerAsMolecule(OCL.Molecule.fromSmiles(smi));
+  if(!conf) throw new Error("no se ha podido generar un confórmero");
+  return extraeGeo(conf);
+}
+
+let abierto=false, smiActual=null, turno=0, iniciado=false;
+function capa(txt, cargando){
+  $("capa3d").hidden = !txt;
+  $("capa3d").innerHTML = txt ? (cargando?'<span class="giro"></span> ':"") + txt : "";
+  // si la 3D ha fallado no tiene sentido ofrecer representaciones ni girarla
+  $("panel3d").classList.toggle("fallo", !!txt && !cargando);
+}
+function pide3d(){
+  if(!smiActual) return;
+  const t = ++turno;
+  visor.geo = null; visor.para(); capa("Generando la geometría 3D…", true);
+  geometria(smiActual).then(geo=>{
+    if(t!==turno) return;
+    capa(""); visor.mide(); visor.carga(geo);
+  }).catch(err=>{
+    if(t!==turno) return;
+    console.error(err);
+    const m = (err && err.message) || String(err);
+    capa("No se ha podido construir la vista 3D"
+       + (m.length < 55 ? " (" + m + ")" : "") + ". "
+       + "La predicción, los descriptores y el dibujo 2D siguen siendo válidos.", false);
+  });
+}
+$("ver3d").onclick = () => {
+  if(!iniciado){ iniciado=true; visor.init(); }
+  abierto = !abierto;
+  $("panel3d").hidden = !abierto;
+  $("ver3d").textContent = abierto ? "Ocultar 3D" : "Ver en 3D";
+  $("ver3d").setAttribute("aria-expanded", abierto ? "true":"false");
+  if(abierto){
+    if(!visor.geo) pide3d(); else { visor.mide(); visor.arranca(); }
+    $("panel3d").scrollIntoView({block:"nearest", behavior: quieto()?"auto":"smooth"});
+  } else visor.para();
+};
 
 Promise.all([
   initRDKitModule({locateFile: f => f}),
