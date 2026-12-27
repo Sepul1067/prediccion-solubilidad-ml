@@ -1,0 +1,13 @@
+# Librerias necesarias para ejecutar analisis.py y notebook.ipynb
+# Probado con Python 3.13.18 (deberia funcionar con Python 3.11 o superior).
+# Instalacion:  pip install -r requirements.txt
+
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+rdkit==2025.3.3
+shap==0.54.1
+matplotlib==3.11.2
+
+# Solo necesario si quieres abrir y ejecutar notebook.ipynb
+jupyterlab==4.5.2
