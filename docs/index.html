@@ -211,7 +211,7 @@ function calcular(){
   mol.delete();
 
   $("logs").innerHTML = `log&thinsp;S = ${f(logs)} <span>± ${f(sd)}</span>`;
-  $("mgml").textContent = (mgml>=1? f(mgml,1) : mgml.toPrecision(2)) + " mg/mL aprox.";
+  $("mgml").textContent = (mgml>=1? f(mgml,1) : f(mgml, mgml>=0.1?2:3)) + " mg/mL aprox.";
   $("clase").textContent = clasifica(mgml);
   $("marca").style.left = Math.max(0,Math.min(100,(logs+8)/9*100)) + "%";
 
@@ -251,7 +251,7 @@ function pintaComp(){
   lista.sort((a,b)=>b[2]-a[2]);
   $("filas").innerHTML = lista.map((r,k)=>
     `<tr><td style="word-break:break-all">${r[1].length>22? r[1].slice(0,22)+"…" : r[1]}</td>
-     <td class="n">${f(r[2])}</td><td class="n">${r[3]>=1? f(r[3],1) : r[3].toPrecision(2)}</td>
+     <td class="n">${f(r[2])}</td><td class="n">${r[3]>=1? f(r[3],1) : f(r[3], r[3]>=0.1?2:3)}</td>
      <td><button class="quitar" data-k="${k}" aria-label="Quitar">×</button></td></tr>`).join("");
   $("filas").querySelectorAll(".quitar").forEach(b=>b.onclick=()=>{ lista.splice(+b.dataset.k,1); pintaComp(); });
 }

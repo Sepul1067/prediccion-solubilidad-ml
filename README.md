@@ -49,6 +49,8 @@ Autor: **Miguel Sepúlveda Peral**, estudiante de último curso del Grado en Far
 
 La demo calcula los descriptores con RDKit compilado a WebAssembly y aplica el mismo Random Forest entrenado aquí, exportado a JSON (`docs/modelo.json`, generado con `docs/exporta_modelo.py`). Avisa cuando la molécula queda fuera del rango de entrenamiento o cuando los árboles del modelo discrepan entre sí, en lugar de dar un número con falsa seguridad.
 
+Todo ocurre en el navegador, sin servidor: los descriptores se calculan con RDKit compilado a WebAssembly y el modelo viaja como JSON. Además del dibujo plano, el botón **Ver en 3D** genera un confórmero de la molécula con OpenChemLib y lo muestra en un visor propio que se puede girar con el dedo, acercar y cambiar entre varillas, esferas y varillas o espacio lleno. Es un confórmero plausible, no el de menor energía: sirve para ver la forma de la molécula, no para hacer cálculos sobre ella.
+
 ---
 
 ## 1. Qué problema resuelve
@@ -170,6 +172,8 @@ jupyter lab notebook.ipynb
 3. **Separa** un 20 % de las moléculas que el modelo no verá nunca durante el entrenamiento, para poder medir honestamente si ha aprendido o simplemente ha memorizado.
 4. **Entrena y compara** tres cosas: una línea base tonta (predecir siempre la media), una regresión lineal múltiple y un Random Forest de 300 árboles.
 5. **Explica** el Random Forest con SHAP, que reparte cada predicción entre los descriptores y dice cuánto empuja cada uno hacia arriba o hacia abajo.
+
+> **Nota sobre las dos cifras.** El bloque de arriba es la salida de `analisis.py`, que entrena el modelo en tu ordenador. La demo web usa un modelo reentrenado aparte (`docs/exporta_modelo.py`) con los siete descriptores que RDKit sabe calcular dentro del navegador: usa el número de anillos aromáticos donde el script local usa la fracción de átomos aromáticos. Por eso sus predicciones no coinciden exactamente (paracetamol: −1,41 en local, −1,52 en la web). Las métricas globales son prácticamente iguales, y la diferencia da una idea honesta de la incertidumbre real del método.
 
 ## 6. Resultados obtenidos
 
