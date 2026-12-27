@@ -45,7 +45,7 @@ Autor: **Miguel Sepúlveda Peral**, estudiante de último curso del Grado en Far
 
 ## Demo en línea
 
-**[Abrir la calculadora](https://sepul1067.github.io/prediccion-solubilidad-ml/)** — escribe o pega un SMILES y el modelo estima su solubilidad en el navegador, sin instalar nada.
+**[Abrir la calculadora](https://sepul1067.github.io/prediccion-solubilidad-ml/)** — busca un fármaco por su nombre o pega un SMILES, y el modelo estima su solubilidad en el navegador, sin instalar nada. Trae una lista de 120 fármacos conocidos agrupados por categoría, que funciona sin conexión, y busca en vivo en PubChem lo que no esté en ella.
 
 La demo calcula los descriptores con RDKit compilado a WebAssembly y aplica el mismo Random Forest entrenado aquí, exportado a JSON (`docs/modelo.json`, generado con `docs/exporta_modelo.py`). Avisa cuando la molécula queda fuera del rango de entrenamiento o cuando los árboles del modelo discrepan entre sí, en lugar de dar un número con falsa seguridad.
 
